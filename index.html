@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>THE CLOTHES SHOP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --primary:#ff7a7a;
+  --bg:#fafafa;
+  --card:#fff;
+  --text:#222;
+}
+*{box-sizing:border-box; font-family:Segoe UI,sans-serif; transition: all .35s;}
+body{margin:0; background:var(--bg); color:var(--text);}
+
+/* HEADER */
+header{
+  position:sticky; top:0; background:white; padding:15px 30px;
+  display:flex; justify-content:space-between; align-items:center;
+  box-shadow:0 5px 20px rgba(0,0,0,.08); z-index:100;
+}
+.logo{display:flex; align-items:center; gap:10px; text-decoration:none; color:inherit; font-weight:bold;}
+.logo-circle{width:36px; height:36px; border-radius:50%; background:var(--primary);}
+.logo:hover{transform:scale(1.05);}
+nav a{margin:0 10px; text-decoration:none; color:#333; cursor:pointer; position:relative;}
+nav a::after{content:''; position:absolute; bottom:-4px; left:0; width:0; height:2px; background:var(--primary); transition:.3s;}
+nav a:hover::after{width:100%;}
+header button{background:var(--primary); color:white; border:none; padding:8px 18px; border-radius:25px; cursor:pointer;}
+button:hover{opacity:.9; transform:translateY(-2px);}
+
+/* HERO */
+.hero{padding:60px 30px; display:flex; flex-wrap:wrap; align-items:center; background:linear-gradient(120deg,#ffe5e5,#fff);}
+.hero-text{flex:1;}
+.hero-text h1{font-size:42px;}
+.hero-text button{margin-top:20px; padding:12px 30px; border:none; background:var(--primary); color:white; border-radius:30px; cursor:pointer;}
+.hero-img{flex:1; text-align:center;}
+.hero-img img{width:80%; max-width:300px; transition:transform .6s ease;}
+.hero-img img:hover{transform:scale(1.05);}
+
+/* PRODUCTS */
+.products{padding:30px;}
+.products h2{text-align:center;margin-bottom:20px;}
+.grid{display:flex; flex-wrap:wrap; gap:25px; justify-content:flex-start;}
+.card{
+  width:250px; background:var(--card); border-radius:15px; overflow:hidden; box-shadow:0 5px 15px rgba(0,0,0,.1); transition:all .3s;
+}
+.card img{width:100%; height:200px; object-fit:contain; background:#f5f5f5; padding:5px;}
+.card-body{padding:12px; text-align:center;}
+.card-body h3{font-size:17px; margin:5px 0;}
+.price{color:var(--primary); font-weight:bold; font-size:15px;}
+.card button{margin-top:6px; padding:7px 14px; font-size:15px; border:none; background:var(--primary); color:white; border-radius:10px; cursor:pointer;}
+
+/* CART */
+.cart{position:fixed; right:0; top:0; width:300px; height:100%; background:white; padding:20px; box-shadow:-10px 0 40px rgba(0,0,0,.25); transform:translateX(100%); transition: transform .45s; z-index:999;}
+.cart.active{transform:translateX(0);}
+.cart-item{display:flex; justify-content:space-between; margin:10px 0;}
+#closeCart{position:absolute; top:15px; right:15px; background:none; border:none; font-size:22px; cursor:pointer; color:var(--primary); transition: transform .3s;}
+#closeCart:hover{transform:scale(1.2);}
+
+/* ADMIN MODAL */
+#adminModal{
+  display:none;
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.5); justify-content:center; align-items:center; z-index:1000;
+}
+#adminModal div{
+  background:white; padding:25px; border-radius:15px; width:300px; text-align:center; position:relative;
+}
+#adminModal span{position:absolute; top:10px; right:15px; font-size:20px; cursor:pointer; color:red;}
+#adminModal input{width:100%; padding:8px; margin:5px 0;}
+#adminModal button{width:100%; padding:10px; margin-top:10px; background:#ff7a7a; color:white; border:none; border-radius:8px; cursor:pointer;}
+
+footer{background:#222; color:white; text-align:center; padding:30px;}
+</style>
+</head>
+
+<body>
+
+<header>
+  <a href="#" class="logo"><div class="logo-circle"></div>THE CLOTHES SHOP</a>
+  <nav>
+    <a href="#shop">Shop</a>
+    <a href="#" onclick="showAdmin()">Admin</a>
+  </nav>
+  <button onclick="toggleCart()">🛒 Cart (<span id="count">0</span>)</button>
+</header>
+
+<section class="hero">
+  <div class="hero-text">
+    <h1>Modern Streetwear</h1>
+    <p>Premium fashion for everyday style.</p>
+    <button onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop Now</button>
+  </div>
+  <div class="hero-img">
+    <img src="https://images.unsplash.com/photo-1520975916090-3105956dac38">
+  </div>
+</section>
+
+<section class="products" id="shop">
+  <h2>Featured Products</h2>
+  <div class="grid" id="productGrid"></div>
+</section>
+
+<div class="cart" id="cart">
+  <button id="closeCart">✖</button>
+  <h2>Your Cart</h2>
+  <div id="cartItems"></div>
+  <h3>Total: RM <span id="total">0</span></h3>
+  <button onclick="checkout()">Checkout</button>
+</div>
+
+<!-- ADMIN LOGIN MODAL -->
+<div id="adminModal">
+  <div>
+    <span onclick="closeAdmin()">✖</span>
+    <h3>Admin Login</h3>
+    <input id="adminUser" placeholder="Username">
+    <input id="adminPass" type="password" placeholder="Password">
+    <button onclick="loginAdmin()">Login</button>
+  </div>
+</div>
+
+<footer>© 2026 THE CLOTHES SHOP</footer>
+
+<script>
+// PRODUCTS & CART
+let products = JSON.parse(localStorage.getItem("products")) || [];
+let cart=[]; let total=0;
+const grid=document.getElementById("productGrid");
+const cartDiv=document.getElementById("cart");
+const cartItems=document.getElementById("cartItems");
+const totalEl=document.getElementById("total");
+const countEl=document.getElementById("count");
+
+function loadProducts(){
+  if(products.length===0){ grid.innerHTML="<p>No products yet.</p>"; return; }
+  grid.innerHTML="";
+  products.forEach((p)=>{
+    grid.innerHTML+=`
+      <div class="card">
+        <img src="${p.img}">
+        <div class="card-body">
+          <h3>${p.name}</h3>
+          <p class="price">RM${p.price}</p>
+          <button onclick="addToCart('${p.name}',${p.price})">Add</button>
+        </div>
+      </div>`;
+  });
+}
+loadProducts();
+
+function toggleCart(){cartDiv.classList.toggle("active");}
+document.getElementById("closeCart").addEventListener("click", ()=>{cartDiv.classList.remove("active");});
+function addToCart(name,price){cart.push({name,price}); total+=price; countEl.innerText=cart.length; renderCart();}
+function renderCart(){cartItems.innerHTML=""; cart.forEach(i=>{cartItems.innerHTML+=`<div class="cart-item"><span>${i.name}</span><span>RM${i.price}</span></div>`}); totalEl.innerText=total;}
+function checkout(){
+  if(cart.length===0) return alert("Cart kosong!");
+  let orders=JSON.parse(localStorage.getItem("orders"))||[];
+  orders.push({items:cart.map(i=>i.name), total, date:new Date().toLocaleString()});
+  localStorage.setItem("orders",JSON.stringify(orders));
+  alert("Order berjaya!");
+  cart=[]; total=0; countEl.innerText=0; renderCart(); toggleCart();
+}
+
+// ADMIN LOGIN
+const ADMIN_USER = "admin";
+const ADMIN_PASS = "admin123";
+
+function showAdmin(){ document.getElementById("adminModal").style.display="flex"; }
+function closeAdmin(){ document.getElementById("adminModal").style.display="none"; }
+function loginAdmin(){
+  const user = document.getElementById("adminUser").value;
+  const pass = document.getElementById("adminPass").value;
+  if(user===ADMIN_USER && pass===ADMIN_PASS){
+    window.location.href = "admin.html"; // terus ke admin.html
+  } else {
+    alert("Username atau password salah!");
+  }
+}
+</script>
+
+</body>
+</html>
